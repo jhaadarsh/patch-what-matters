@@ -125,12 +125,31 @@ def main() -> None:
 <meta property=og:description content="Which vulnerabilities actually get exploited, and what should a team patch first?">
 <meta property=og:image content="https://jhaadarsh.github.io/patch-what-matters/recall_by_budget.png">
 <meta name=twitter:card content=summary_large_image>
-<style>body{{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#e8eaed;background:#0f1115}}html{{color-scheme:dark;background:#0f1115}}
-h1{{margin-bottom:0}}.sub{{color:#9aa0a6;margin-top:.2rem}}.hl{{background:#172033;border-left:4px solid #8ab4f8;padding:.8rem 1rem;border-radius:4px;font-size:1.05rem}}
-img{{max-width:100%;filter:invert(1) hue-rotate(180deg);border-radius:6px}}table{{border-collapse:collapse;font-size:.85rem;width:100%}}th,td{{border-bottom:1px solid #2a2d33;padding:.3rem .5rem;text-align:left}}
-small,.lim{{color:#9aa0a6}}.lim li{{margin:.3rem 0}}</style>
-<h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
-<p class=hl>{headline}</p>
+<style>:root{{--bg:#08090b;--fg:#e7e9ec;--mut:#8a9099;--line:#1c2026;--acc:#7ee0a0}}
+html{{color-scheme:dark;background:var(--bg)}}
+body{{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;max-width:780px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}}
+header{{margin-bottom:3.5rem}}
+.eyebrow{{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 1rem}}
+h1{{font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.05;margin:0 0 1rem;letter-spacing:-.03em;font-weight:700}}
+.sub{{color:var(--mut);font-size:1.15rem;margin:0 0 2.2rem;max-width:34rem}}
+.stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}}
+.stat{{border:1px solid var(--line);border-radius:14px;padding:1.1rem;background:#0d0f12}}
+.stat b{{display:block;font-size:2rem;letter-spacing:-.02em;font-weight:650;line-height:1.1}}
+.stat span{{display:block;color:var(--mut);font-size:.85rem;margin-top:.35rem}}
+.stat.hi{{border-color:#2a5a3c;background:#0c1510}}.stat.hi b{{color:var(--acc)}}
+.cap{{color:var(--mut);font-size:.9rem;margin:1rem 0 0}}
+h2{{font-size:1.25rem;letter-spacing:-.01em;margin:3.2rem 0 1rem;font-weight:650}}
+img{{display:block;width:100%;height:auto;border:1px solid #e3dfd9;border-radius:12px;margin:1rem 0;filter:invert(1) hue-rotate(180deg)}}
+table{{display:block;overflow-x:auto;border-collapse:collapse;font-size:.85rem;width:100%}}
+th{{color:var(--mut);font-weight:500;white-space:nowrap}}
+th,td{{border-bottom:1px solid var(--line);padding:.55rem .8rem .55rem 0;text-align:left}}
+tbody tr:hover td{{background:#0d0f12}}
+small,.lim{{color:var(--mut)}}
+.lim{{padding-left:1.1rem}}.lim li{{margin:.6rem 0}}.lim b{{color:var(--fg);font-weight:600}}
+@media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}</style>
+<header><p class=eyebrow>Vulnerability patching · backtest</p><h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
+<div class=stats><div class=stat><b>{pct(c5.loc['cvss','recall'])}</b><span>Ranked by CVSS severity</span></div><div class=stat><b>{pct(c5.loc['epss','recall'])}</b><span>Ranked by EPSS</span></div><div class='stat hi'><b>{pct(c5.loc['model','recall'])}</b><span>Walk-forward model</span></div></div>
+<p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p></header>
 <h2>1. Policies compared on identical effort</h2>
 <img src="data:image/png;base64,{fig_budget(curve)}">
 <p><small>{summ['eval_window'][0]} → {summ['eval_window'][1]}, monthly decisions. Bands: 95% CI from a month-level block bootstrap. Base rate of exploitation in the backlog: {100*summ['base_rate']:.2f}%.</small></p>

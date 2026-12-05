@@ -145,7 +145,7 @@ def main() -> None:
 <meta name=twitter:card content=summary_large_image>
 <style>:root{{--fg:#eceef2;--mut:#9aa1ab;--acc:#7ee0a0}}
 html{{color-scheme:dark;background:#07080c}}
-body{{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;max-width:800px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);-webkit-font-smoothing:antialiased}}
+body{{font:16px/1.65 "TF Mighu Slab","Helvetica Neue",Helvetica,Arial,sans-serif;max-width:800px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);-webkit-font-smoothing:antialiased}}
 body::before{{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(42vmax 42vmax at 10% 6%,rgba(99,102,241,.38),transparent 62%),radial-gradient(36vmax 36vmax at 92% 24%,rgba(20,184,166,.28),transparent 62%),radial-gradient(46vmax 46vmax at 62% 98%,rgba(236,72,153,.2),transparent 62%)}}
 .glass,.stat,.lim,.pill{{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 24px 60px -24px rgba(0,0,0,.7);border-radius:22px}}
 header{{margin-bottom:3.5rem}}
@@ -158,8 +158,11 @@ h1{{font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.05;margin:0 0 1rem;letter-s
 .stat span{{display:block;color:var(--mut);font-size:.85rem;margin-top:.35rem}}
 .stat.hi{{background:linear-gradient(135deg,rgba(126,224,160,.2),rgba(126,224,160,.04));border-color:rgba(126,224,160,.4)}}.stat.hi b{{color:var(--acc)}}
 .cap{{color:var(--mut);font-size:.9rem;margin:1rem 0 0}}
-.links{{display:flex;gap:1.2rem;align-items:center;margin:1.6rem 0 0;font-size:.9rem;color:var(--mut)}}
-.links a{{color:var(--fg);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.3)}}
+.links{{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:1.6rem 0 0;font-size:.9rem;color:var(--mut)}}
+.btn{{display:inline-flex;align-items:center;padding:.7rem 1.3rem;border-radius:999px;color:var(--fg);text-decoration:none;font-weight:500;font-size:.92rem;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06));-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 1px rgba(255,255,255,.08),inset 0 0 18px rgba(255,255,255,.06),0 10px 30px -10px rgba(0,0,0,.6);transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}}
+.btn:hover{{transform:translateY(-1px) scale(1.03);background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1))}}
+.btn:active{{transform:scale(.97)}}
+.btn.pri{{background:linear-gradient(180deg,rgba(126,224,160,.5),rgba(126,224,160,.16));border-color:rgba(126,224,160,.5)}}
 h2{{font-size:1.25rem;letter-spacing:-.01em;margin:3.2rem 0 1rem;font-weight:650}}
 .glass{{padding:.6rem;margin:1rem 0;overflow:hidden}}
 .glass:has(table){{padding:.4rem 1.2rem}}
@@ -174,7 +177,7 @@ small,.lim{{color:var(--mut)}}
 @media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}</style></head><body>
 <header><span class=pill>Vulnerability patching · backtest</span><h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
 <div class=stats><div class=stat><b>{pct(c5.loc['cvss','recall'])}</b><span>Ranked by CVSS severity</span></div><div class=stat><b>{pct(c5.loc['epss','recall'])}</b><span>Ranked by EPSS</span></div><div class='stat hi'><b>{pct(c5.loc['model','recall'])}</b><span>Walk-forward model</span></div></div>
-<p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p><p class=links><a href="https://github.com/jhaadarsh/patch-what-matters">View the code</a><span>Refreshed weekly</span></p></header>
+<p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p><p class=links><a class="btn pri" href="https://github.com/jhaadarsh/patch-what-matters">View the code ↗</a><a class=btn href="https://github.com/jhaadarsh/patch-what-matters#readme">Methodology</a><span>Refreshed weekly</span></p></header>
 <h2>1. Policies compared on identical effort</h2>
 <div class=glass><img src="data:image/png;base64,{fig_budget(curve)}"></div>
 <p><small>{summ['eval_window'][0]} → {summ['eval_window'][1]}, monthly decisions. Bands: 95% CI from a month-level block bootstrap. Base rate of exploitation in the backlog: {100*summ['base_rate']:.2f}%.</small></p>

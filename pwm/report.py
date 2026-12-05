@@ -73,12 +73,30 @@ def fig_survival() -> str:
     return _png(fig)
 
 
+def fig_og(curve: pd.DataFrame) -> str:
+    """Dark 1200x630 preview image for link cards (LinkedIn etc.)."""
+    fg, bg = "#e7e9ec", "#0b0d12"
+    cols = {"random": "#6b7280", "cvss": "#ff6b6b", "epss": "#60a5fa", "model": "#7ee0a0"}
+    with plt.rc_context({"figure.facecolor": bg, "axes.facecolor": bg, "savefig.facecolor": bg,
+                         "text.color": fg, "axes.labelcolor": fg, "axes.edgecolor": "#3a3f48",
+                         "xtick.color": fg, "ytick.color": fg, "grid.color": "#ffffff", "font.size": 12}):
+        fig, ax = plt.subplots(figsize=(7.5, 3.94))
+        for pol in ["random", "cvss", "epss", "model"]:
+            d = curve[curve.policy == pol]
+            ax.plot(d.budget * 100, d.recall * 100, lw=2.6, color=cols[pol], label=LABEL[pol])
+        ax.set_xlabel("Patching budget (% of backlog fixed each month)")
+        ax.set_ylabel("Exploited CVEs caught (%)")
+        ax.set_title("Patch What Matters", loc="left", fontsize=17, fontweight="bold")
+        ax.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=10)
+        buf = io.BytesIO(); fig.savefig(buf, format="png", dpi=160); plt.close(fig)
+    return base64.b64encode(buf.getvalue()).decode()
+
 def table(df: pd.DataFrame, fmt: dict | None = None) -> str:
     fmt = fmt or {}
     head = "".join(f"<th>{html.escape(str(c))}</th>" for c in df.columns)
     body = "".join("<tr>" + "".join(
         f"<td>{html.escape(fmt.get(c, str)(v))}</td>" for c, v in r.items()) + "</tr>" for r in df.to_dict("records"))
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    return f"<div class=glass><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
 
 
 def main() -> None:
@@ -123,39 +141,46 @@ def main() -> None:
 <meta name=description content="A backtest of patch-prioritisation policies on NVD, CISA KEV and EPSS.">
 <meta property="og:type" content="website"><meta property="og:title" content="Patch What Matters">
 <meta property="og:description" content="Which vulnerabilities actually get exploited, and what should a team patch first? A backtest of patching policies on NVD, CISA KEV and EPSS data.">
-<meta property="og:image" content="https://jhaadarsh.github.io/patch-what-matters/recall_by_budget.png">
+<meta property="og:image" content="https://jhaadarsh.github.io/patch-what-matters/og.png">
 <meta name=twitter:card content=summary_large_image>
-<style>:root{{--bg:#08090b;--fg:#e7e9ec;--mut:#8a9099;--line:#1c2026;--acc:#7ee0a0}}
-html{{color-scheme:dark;background:var(--bg)}}
-body{{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;max-width:780px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}}
+<style>:root{{--fg:#eceef2;--mut:#9aa1ab;--acc:#7ee0a0}}
+html{{color-scheme:dark;background:#07080c}}
+body{{font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;max-width:800px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);-webkit-font-smoothing:antialiased}}
+body::before{{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(42vmax 42vmax at 10% 6%,rgba(99,102,241,.38),transparent 62%),radial-gradient(36vmax 36vmax at 92% 24%,rgba(20,184,166,.28),transparent 62%),radial-gradient(46vmax 46vmax at 62% 98%,rgba(236,72,153,.2),transparent 62%)}}
+.glass,.stat,.lim,.pill{{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 24px 60px -24px rgba(0,0,0,.7);border-radius:22px}}
 header{{margin-bottom:3.5rem}}
-.eyebrow{{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 1rem}}
+.pill{{display:inline-block;border-radius:99px;padding:.3rem .85rem;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 1.4rem}}
 h1{{font-size:clamp(2.4rem,7vw,3.6rem);line-height:1.05;margin:0 0 1rem;letter-spacing:-.03em;font-weight:700}}
 .sub{{color:var(--mut);font-size:1.15rem;margin:0 0 2.2rem;max-width:34rem}}
 .stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}}
-.stat{{border:1px solid var(--line);border-radius:14px;padding:1.1rem;background:#0d0f12}}
+.stat{{padding:1.2rem 1.3rem}}
 .stat b{{display:block;font-size:2rem;letter-spacing:-.02em;font-weight:650;line-height:1.1}}
 .stat span{{display:block;color:var(--mut);font-size:.85rem;margin-top:.35rem}}
-.stat.hi{{border-color:#2a5a3c;background:#0c1510}}.stat.hi b{{color:var(--acc)}}
+.stat.hi{{background:linear-gradient(135deg,rgba(126,224,160,.2),rgba(126,224,160,.04));border-color:rgba(126,224,160,.4)}}.stat.hi b{{color:var(--acc)}}
 .cap{{color:var(--mut);font-size:.9rem;margin:1rem 0 0}}
+.links{{display:flex;gap:1.2rem;align-items:center;margin:1.6rem 0 0;font-size:.9rem;color:var(--mut)}}
+.links a{{color:var(--fg);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.3)}}
 h2{{font-size:1.25rem;letter-spacing:-.01em;margin:3.2rem 0 1rem;font-weight:650}}
-img{{display:block;width:100%;height:auto;border:1px solid #e3dfd9;border-radius:12px;margin:1rem 0;filter:invert(1) hue-rotate(180deg)}}
+.glass{{padding:.6rem;margin:1rem 0;overflow:hidden}}
+.glass:has(table){{padding:.4rem 1.2rem}}
+img{{display:block;width:100%;height:auto;border-radius:16px;filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}}
 table{{display:block;overflow-x:auto;border-collapse:collapse;font-size:.85rem;width:100%}}
 th{{color:var(--mut);font-weight:500;white-space:nowrap}}
-th,td{{border-bottom:1px solid var(--line);padding:.55rem .8rem .55rem 0;text-align:left}}
-tbody tr:hover td{{background:#0d0f12}}
+th,td{{border-bottom:1px solid rgba(255,255,255,.08);padding:.6rem .8rem .6rem 0;text-align:left}}
+tr:last-child td{{border-bottom:0}}
+tbody tr:hover td{{background:rgba(255,255,255,.04)}}
 small,.lim{{color:var(--mut)}}
-.lim{{padding-left:1.1rem}}.lim li{{margin:.6rem 0}}.lim b{{color:var(--fg);font-weight:600}}
+.lim{{padding:1.2rem 1.5rem 1.2rem 2.6rem;margin:1rem 0}}.lim li{{margin:.6rem 0}}.lim b{{color:var(--fg);font-weight:600}}
 @media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}</style></head><body>
-<header><p class=eyebrow>Vulnerability patching · backtest</p><h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
+<header><span class=pill>Vulnerability patching · backtest</span><h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
 <div class=stats><div class=stat><b>{pct(c5.loc['cvss','recall'])}</b><span>Ranked by CVSS severity</span></div><div class=stat><b>{pct(c5.loc['epss','recall'])}</b><span>Ranked by EPSS</span></div><div class='stat hi'><b>{pct(c5.loc['model','recall'])}</b><span>Walk-forward model</span></div></div>
-<p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p></header>
+<p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p><p class=links><a href="https://github.com/jhaadarsh/patch-what-matters">View the code</a><span>Refreshed weekly</span></p></header>
 <h2>1. Policies compared on identical effort</h2>
-<img src="data:image/png;base64,{fig_budget(curve)}">
+<div class=glass><img src="data:image/png;base64,{fig_budget(curve)}"></div>
 <p><small>{summ['eval_window'][0]} → {summ['eval_window'][1]}, monthly decisions. Bands: 95% CI from a month-level block bootstrap. Base rate of exploitation in the backlog: {100*summ['base_rate']:.2f}%.</small></p>
-<img src="data:image/png;base64,{fig_monthly(res5)}">
+<div class=glass><img src="data:image/png;base64,{fig_monthly(res5)}"></div>
 <h2>2. Fixed-threshold rules: coverage vs effort</h2>{ops_t}
-<h2>3. Time to exploitation</h2><img src="data:image/png;base64,{fig_survival()}">
+<h2>3. Time to exploitation</h2><div class=glass><img src="data:image/png;base64,{fig_survival()}"></div>
 <h2>4. Today's top 20 (EPSS snapshot {snap})</h2>{top_t}
 <h2>5. Is the difference real? Paired month-level tests</h2>
 <p><small>Difference in pooled recall, with 95% block-bootstrap CI; p from a sign-flip permutation test over months, Holm-corrected across all 15 comparisons.</small></p>{table(sig5)}
@@ -172,7 +197,7 @@ small,.lim{{color:var(--mut)}}
     (C.ROOT / "docs").mkdir(exist_ok=True)
     (C.ROOT / "docs" / "index.html").write_text(page)
     top.to_csv(C.RESULTS / "top20_today.csv", index=False)
-    (C.ROOT / "docs" / "recall_by_budget.png").write_bytes(base64.b64decode(fig_budget(curve)))
+    (C.ROOT / "docs" / "og.png").write_bytes(base64.b64decode(fig_og(curve)))
     print("wrote docs/index.html")
 
 

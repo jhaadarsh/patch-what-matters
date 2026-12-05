@@ -145,7 +145,7 @@ def main() -> None:
 <meta name=twitter:card content=summary_large_image>
 <style>:root{{--fg:#eceef2;--mut:#9aa1ab;--acc:#7ee0a0}}
 html{{color-scheme:dark;background:#07080c}}
-body{{font:16px/1.65 "TF Mighu Slab","Helvetica Neue",Helvetica,Arial,sans-serif;max-width:800px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);-webkit-font-smoothing:antialiased}}
+body{{font:16px/1.65 "Helvetica Neue",Helvetica,Arial,sans-serif;max-width:800px;margin:0 auto;padding:4rem 1.25rem 5rem;color:var(--fg);-webkit-font-smoothing:antialiased}}
 body::before{{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(42vmax 42vmax at 10% 6%,rgba(99,102,241,.38),transparent 62%),radial-gradient(36vmax 36vmax at 92% 24%,rgba(20,184,166,.28),transparent 62%),radial-gradient(46vmax 46vmax at 62% 98%,rgba(236,72,153,.2),transparent 62%)}}
 .glass,.stat,.lim,.pill{{background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 24px 60px -24px rgba(0,0,0,.7);border-radius:22px}}
 header{{margin-bottom:3.5rem}}

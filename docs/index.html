@@ -1,9 +1,14 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Patch What Matters</title>
-<style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#202124}
-h1{margin-bottom:0}.sub{color:#5f6368;margin-top:.2rem}.hl{background:#e8f0fe;border-left:4px solid #1a73e8;padding:.8rem 1rem;border-radius:4px;font-size:1.05rem}
-img{max-width:100%}table{border-collapse:collapse;font-size:.85rem;width:100%}th,td{border-bottom:1px solid #ddd;padding:.3rem .5rem;text-align:left}
-small,.lim{color:#5f6368}.lim li{margin:.3rem 0}</style>
+<meta name=description content="A backtest of patch-prioritisation policies on NVD, CISA KEV and EPSS.">
+<meta property=og:title content="Patch What Matters">
+<meta property=og:description content="Which vulnerabilities actually get exploited, and what should a team patch first?">
+<meta property=og:image content="https://jhaadarsh.github.io/patch-what-matters/recall_by_budget.png">
+<meta name=twitter:card content=summary_large_image>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#e8eaed;background:#0f1115}html{color-scheme:dark;background:#0f1115}
+h1{margin-bottom:0}.sub{color:#9aa0a6;margin-top:.2rem}.hl{background:#172033;border-left:4px solid #8ab4f8;padding:.8rem 1rem;border-radius:4px;font-size:1.05rem}
+img{max-width:100%;filter:invert(1) hue-rotate(180deg);border-radius:6px}table{border-collapse:collapse;font-size:.85rem;width:100%}th,td{border-bottom:1px solid #2a2d33;padding:.3rem .5rem;text-align:left}
+small,.lim{color:#9aa0a6}.lim li{margin:.3rem 0}</style>
 <h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
 <p class=hl>At a 5% monthly patching budget, ranking by CVSS severity catches <b>20.7%</b> of the CVEs CISA later lists as exploited; ranking by EPSS catches <b>40.9%</b>; a walk-forward model catches <b>45.4%</b>. That is 2.2× CVSS (95% CI 1.9–2.6).</p>
 <h2>1. Policies compared on identical effort</h2>

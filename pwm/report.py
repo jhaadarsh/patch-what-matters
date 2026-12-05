@@ -1,0 +1,156 @@
+"""Figures + a self-contained HTML report (docs/index.html, GitHub-Pages ready)."""
+from __future__ import annotations
+
+import base64
+import html
+import io
+import json
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.dates
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from . import config as C
+from . import survival, today
+from .metrics import kaplan_meier
+
+COL = {"random": "#9aa0a6", "cvss": "#d93025", "epss": "#1a73e8", "model": "#188038", "oracle": "#000000"}
+LABEL = {"random": "Random", "cvss": "CVSS severity", "epss": "EPSS (as of that day)",
+         "model": "Model (walk-forward)", "oracle": "Perfect foresight"}
+plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": True, "grid.alpha": .25, "figure.dpi": 140})
+
+
+def _png(fig) -> str:
+    buf = io.BytesIO(); fig.savefig(buf, format="png", bbox_inches="tight"); plt.close(fig)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def fig_budget(curve: pd.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7, 4.2))
+    for pol in ["random", "cvss", "epss", "model", "oracle"]:
+        d = curve[curve.policy == pol]
+        ax.plot(d.budget * 100, d.recall * 100, "-o", ms=4, color=COL[pol], label=LABEL[pol])
+        if pol in ("cvss", "epss", "model"):
+            ax.fill_between(d.budget * 100, d.lo * 100, d.hi * 100, color=COL[pol], alpha=.15)
+    ax.set_xlabel("Patching budget (% of open backlog fixed each month)")
+    ax.set_ylabel("Exploited CVEs caught (%)")
+    ax.set_title("Same effort, very different protection")
+    ax.set_ylim(0, 105)
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.17))
+    return _png(fig)
+
+
+def fig_monthly(res: pd.DataFrame) -> str:
+    fig, ax = plt.subplots(figsize=(7, 3.6))
+    for pol in ("cvss", "epss", "model"):
+        r = (res[f"hits_{pol}"].rolling(3, min_periods=1).sum() / res["positives"].rolling(3, min_periods=1).sum()) * 100
+        ax.plot(res["t"], r, color=COL[pol], label=LABEL[pol])
+    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator())
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+    ax.set_ylabel("Recall at 5% budget (%), 3-mo rolling")
+    ax.set_title("Is the advantage stable over time?")
+    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.12))
+    return _png(fig)
+
+
+def fig_survival() -> str:
+    d = survival.cohort()
+    days = list(range(0, 731, 5))
+    fig, ax = plt.subplots(figsize=(7, 4))
+    palette = {">=9": "#d93025", "7-8.9": "#f9ab00", "<7": "#1a73e8", "unscored": "#9aa0a6"}
+    for band, g in d[d.band != "unscored"].groupby("band"):  # unscored: 0 events, undefined on log axis
+        km = kaplan_meier(g["days"].to_numpy(), g["event"].to_numpy(), days)
+        ax.plot(km.day, km.cum_incidence * 100, color=palette[band], label=f"CVSS {band} (n={len(g):,})")
+        ax.fill_between(km.day, km.lo * 100, km.hi * 100, color=palette[band], alpha=.15)
+    ax.set_yscale("log"); ax.set_ylim(0.01, 10)
+    ax.set_xlabel("Days since CVE publication"); ax.set_ylabel("Share added to CISA KEV (%) — log scale")
+    ax.set_title("How likely, and how fast, is exploitation?")
+    ax.legend(frameon=False)
+    return _png(fig)
+
+
+def table(df: pd.DataFrame, fmt: dict | None = None) -> str:
+    fmt = fmt or {}
+    head = "".join(f"<th>{html.escape(str(c))}</th>" for c in df.columns)
+    body = "".join("<tr>" + "".join(
+        f"<td>{html.escape(fmt.get(c, str)(v))}</td>" for c, v in r.items()) + "</tr>" for r in df.to_dict("records"))
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def main() -> None:
+    curve = pd.read_csv(C.RESULTS / "recall_by_budget.csv")
+    res5 = pd.read_csv(C.RESULTS / "monthly_budget_05pct.csv", parse_dates=["t"])
+    ops = pd.read_csv(C.RESULTS / "operating_points.csv")
+    summ = json.loads((C.RESULTS / "summary.json").read_text())
+    sig = pd.read_csv(C.RESULTS / "significance.csv")
+    abl = pd.read_csv(C.RESULTS / "ablation.csv")
+    top, snap = today.top_cves(20)
+    c5 = curve[curve.budget == 0.05].set_index("policy")
+    r5 = summ["budgets"]["0.05"]
+    def pct(x): return f"{100*x:.1f}%"
+    headline = (f"At a 5% monthly patching budget, ranking by CVSS severity catches "
+                f"<b>{pct(c5.loc['cvss','recall'])}</b> of the CVEs CISA later lists as exploited; "
+                f"ranking by EPSS catches <b>{pct(c5.loc['epss','recall'])}</b>; "
+                f"a walk-forward model catches <b>{pct(c5.loc['model','recall'])}</b>. "
+                f"That is {r5['model_vs_cvss_ratio']['est']:.1f}× CVSS "
+                f"(95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).")
+    ops = ops.rename(columns={"rule": "Rule", "effort_pct_of_backlog": "Effort: % of backlog patched",
+                              "coverage_pct_of_exploited": "Coverage: % of exploited CVEs caught",
+                              "efficiency_pct": "Efficiency: % of patches that mattered"})
+    ops_t = table(ops, {c: (lambda v: f"{v:.2f}" if isinstance(v, float) else str(v)) for c in ops.columns})
+    top_t = table(top.assign(published=top.published.dt.date.astype(str)),
+                  {"cvss": lambda v: "n/a" if pd.isna(v) else f"{v:.1f}", "epss": lambda v: f"{v:.3f}",
+                   "risk": lambda v: f"{100*v:.1f}%"})
+    sig5 = sig.assign(
+        Budget=(100 * sig.budget).round(0).astype(int).astype(str) + "%",
+        Comparison=sig.comparison,
+        Difference=sig.apply(lambda r: f"{r.recall_diff_pp:+.1f} pp  [{r.lo_pp:+.1f}, {r.hi_pp:+.1f}]", axis=1),
+        p=sig.p_holm.map(lambda v: "<0.001" if v < 0.001 else f"{v:.3f}"),
+        Significant=sig.significant_5pct.map({True: "yes", False: "no"}),
+    )[["Budget", "Comparison", "Difference", "p", "Significant"]].rename(columns={"p": "p (Holm-adj.)"})
+    a5 = abl[abl.budget == 0.05].assign(
+        Variant=lambda d: d.variant, Features=lambda d: d.n_features.astype(str),
+        Recall=lambda d: d.apply(lambda r: f"{100*r.recall:.1f}%  [{100*r.lo:.1f}, {100*r.hi:.1f}]", axis=1),
+        Change=lambda d: d.apply(lambda r: "baseline" if r.variant == "Full model" else
+                                  f"{r.delta_vs_full_pp:+.1f} pp  [{r.delta_lo_pp:+.1f}, {r.delta_hi_pp:+.1f}]", axis=1),
+    )[["Variant", "Features", "Recall", "Change"]].rename(columns={"Change": "Change vs full model"})
+    page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Patch What Matters</title>
+<style>body{{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#202124}}
+h1{{margin-bottom:0}}.sub{{color:#5f6368;margin-top:.2rem}}.hl{{background:#e8f0fe;border-left:4px solid #1a73e8;padding:.8rem 1rem;border-radius:4px;font-size:1.05rem}}
+img{{max-width:100%}}table{{border-collapse:collapse;font-size:.85rem;width:100%}}th,td{{border-bottom:1px solid #ddd;padding:.3rem .5rem;text-align:left}}
+small,.lim{{color:#5f6368}}.lim li{{margin:.3rem 0}}</style>
+<h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
+<p class=hl>{headline}</p>
+<h2>1. Policies compared on identical effort</h2>
+<img src="data:image/png;base64,{fig_budget(curve)}">
+<p><small>{summ['eval_window'][0]} → {summ['eval_window'][1]}, monthly decisions. Bands: 95% CI from a month-level block bootstrap. Base rate of exploitation in the backlog: {100*summ['base_rate']:.2f}%.</small></p>
+<img src="data:image/png;base64,{fig_monthly(res5)}">
+<h2>2. Fixed-threshold rules: coverage vs effort</h2>{ops_t}
+<h2>3. Time to exploitation</h2><img src="data:image/png;base64,{fig_survival()}">
+<h2>4. Today's top 20 (EPSS snapshot {snap})</h2>{top_t}
+<h2>5. Is the difference real? Paired month-level tests</h2>
+<p><small>Difference in pooled recall, with 95% block-bootstrap CI; p from a sign-flip permutation test over months, Holm-corrected across all 15 comparisons.</small></p>{table(sig5)}
+<h2>6. What does the model actually use? Ablation at a 5% budget</h2>
+<p><small>Walk-forward model retrained with one feature group removed. Change is paired against the full model, 95% CI by month bootstrap.</small></p>{table(a5)}
+<h2>Limitations — read before quoting any number</h2><ul class=lim>
+<li><b>KEV is a proxy.</b> "Exploited" means CISA listed it. KEV skews to widely deployed enterprise software and to U.S. government concerns, and lags real-world exploitation.</li>
+<li><b>NVD enrichment lag.</b> CVSS scores often arrive days to weeks after publication; here CVSS is today's value, which is slightly <i>favourable</i> to CVSS. Unscored CVEs rank last.</li>
+<li><b>EPSS model versions changed</b> over the window (v2→v3→v4). Monthly snapshots are used exactly as published on that day, so each decision sees what a team would have seen.</li>
+<li><b>Fixed-fraction budget</b> is a simplification; real teams also weigh asset exposure and business criticality, which no public dataset captures.</li>
+<li><b>The model is a weak learner at the top of the ranking.</b> An EPSS-only model scores <i>below</i> raw EPSS ranking, because boosted trees emit coarse plateaus. Its lead over EPSS is therefore a floor, and is not statistically significant at small budgets.</li>
+<li><b>Survival cohort</b> starts at KEV's launch (2021-11-03) to avoid the bulk back-fill artefact.</li></ul>
+<p><small>Data: NVD, CISA KEV, FIRST EPSS. Code and methods: see the repository README.</small></p>"""
+    (C.ROOT / "docs").mkdir(exist_ok=True)
+    (C.ROOT / "docs" / "index.html").write_text(page)
+    top.to_csv(C.RESULTS / "top20_today.csv", index=False)
+    (C.ROOT / "docs" / "recall_by_budget.png").write_bytes(base64.b64decode(fig_budget(curve)))
+    print("wrote docs/index.html")
+
+
+if __name__ == "__main__":
+    main()

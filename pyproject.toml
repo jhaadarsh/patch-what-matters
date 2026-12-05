@@ -1,0 +1,15 @@
+[project]
+name = "patch-what-matters"
+version = "0.1.0"
+description = "Backtesting vulnerability patch-prioritisation policies on NVD, CISA KEV and EPSS"
+requires-python = ">=3.10"
+dependencies = ["requests", "pandas", "numpy", "duckdb", "scikit-learn", "matplotlib", "scipy", "pyarrow"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["pwm"]

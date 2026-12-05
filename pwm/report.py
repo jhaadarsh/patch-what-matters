@@ -118,12 +118,12 @@ def main() -> None:
         Change=lambda d: d.apply(lambda r: "baseline" if r.variant == "Full model" else
                                   f"{r.delta_vs_full_pp:+.1f} pp  [{r.delta_lo_pp:+.1f}, {r.delta_hi_pp:+.1f}]", axis=1),
     )[["Variant", "Features", "Recall", "Change"]].rename(columns={"Change": "Change vs full model"})
-    page = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+    page = f"""<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Patch What Matters</title>
 <meta name=description content="A backtest of patch-prioritisation policies on NVD, CISA KEV and EPSS.">
-<meta property=og:title content="Patch What Matters">
-<meta property=og:description content="Which vulnerabilities actually get exploited, and what should a team patch first?">
-<meta property=og:image content="https://jhaadarsh.github.io/patch-what-matters/recall_by_budget.png">
+<meta property="og:type" content="website"><meta property="og:title" content="Patch What Matters">
+<meta property="og:description" content="Which vulnerabilities actually get exploited, and what should a team patch first? A backtest of patching policies on NVD, CISA KEV and EPSS data.">
+<meta property="og:image" content="https://jhaadarsh.github.io/patch-what-matters/recall_by_budget.png">
 <meta name=twitter:card content=summary_large_image>
 <style>:root{{--bg:#08090b;--fg:#e7e9ec;--mut:#8a9099;--line:#1c2026;--acc:#7ee0a0}}
 html{{color-scheme:dark;background:var(--bg)}}
@@ -146,7 +146,7 @@ th,td{{border-bottom:1px solid var(--line);padding:.55rem .8rem .55rem 0;text-al
 tbody tr:hover td{{background:#0d0f12}}
 small,.lim{{color:var(--mut)}}
 .lim{{padding-left:1.1rem}}.lim li{{margin:.6rem 0}}.lim b{{color:var(--fg);font-weight:600}}
-@media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}</style>
+@media(max-width:560px){{.stats{{grid-template-columns:1fr}}}}</style></head><body>
 <header><p class=eyebrow>Vulnerability patching · backtest</p><h1>Patch What Matters</h1><p class=sub>Which vulnerabilities actually get exploited, and what should a team patch first?</p>
 <div class=stats><div class=stat><b>{pct(c5.loc['cvss','recall'])}</b><span>Ranked by CVSS severity</span></div><div class=stat><b>{pct(c5.loc['epss','recall'])}</b><span>Ranked by EPSS</span></div><div class='stat hi'><b>{pct(c5.loc['model','recall'])}</b><span>Walk-forward model</span></div></div>
 <p class=cap>Share of later-exploited CVEs caught at a 5% monthly patching budget. The model catches {r5['model_vs_cvss_ratio']['est']:.1f}× what CVSS does (95% CI {r5['model_vs_cvss_ratio']['lo']:.1f}–{r5['model_vs_cvss_ratio']['hi']:.1f}).</p></header>
@@ -168,7 +168,7 @@ small,.lim{{color:var(--mut)}}
 <li><b>Fixed-fraction budget</b> is a simplification; real teams also weigh asset exposure and business criticality, which no public dataset captures.</li>
 <li><b>The model is a weak learner at the top of the ranking.</b> An EPSS-only model scores <i>below</i> raw EPSS ranking, because boosted trees emit coarse plateaus. Its lead over EPSS is therefore a floor, and is not statistically significant at small budgets.</li>
 <li><b>Survival cohort</b> starts at KEV's launch (2021-11-03) to avoid the bulk back-fill artefact.</li></ul>
-<p><small>Data: NVD, CISA KEV, FIRST EPSS. Code and methods: see the repository README.</small></p>"""
+<p><small>Data: NVD, CISA KEV, FIRST EPSS. Code and methods: see the repository README.</small></p></body></html>"""
     (C.ROOT / "docs").mkdir(exist_ok=True)
     (C.ROOT / "docs" / "index.html").write_text(page)
     top.to_csv(C.RESULTS / "top20_today.csv", index=False)
